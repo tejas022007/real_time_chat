@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<title>ChitChat</title>
+<style>
+:root{--g:#00806a;--a:#1fc16b;--bg:#fff;--t:#111b21;--m:#667781;--f:#f0f2f5;--w:#efe7dd;--me:#d9fdd3;--you:#fff;--e:cubic-bezier(.32,.72,0,1);--s:cubic-bezier(.34,1.45,.64,1)}
+@media(prefers-color-scheme:dark){:root{--bg:#111b21;--t:#e9edef;--m:#8696a0;--f:#202c33;--w:#0b141a;--me:#005c4b;--you:#202c33;color-scheme:dark}}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font:16px system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--t)}
+#app{position:relative;height:100%;overflow:hidden}
+section{position:absolute;inset:0;background:var(--bg);display:flex;flex-direction:column;transform:translateX(100%);visibility:hidden;transition:transform .45s var(--e),visibility .45s}
+section.on{transform:none;visibility:visible}
+section.back{transform:translateX(-28%);visibility:hidden}
+.form{margin:auto;width:min(360px,100%);padding:24px;display:flex;flex-direction:column;gap:14px}
+h1{font-size:30px;color:var(--g)}
+input{font:inherit;color:var(--t);background:var(--f);border:2px solid transparent;border-radius:14px;padding:13px 16px;width:100%;outline:0;transition:border-color .2s}
+input:focus{border-color:var(--a)}
+button{font:inherit;border:0;background:none;color:inherit;cursor:pointer;position:relative;overflow:hidden;transition:transform .25s var(--s),opacity .2s}
+button:active{transform:scale(.94)}
+button:disabled{opacity:.5}
+.btn{background:var(--g);color:#fff;padding:14px;border-radius:28px;font-weight:600}
+.alt{background:var(--f);color:var(--t)}
+.note,.err{font-size:14px;color:var(--m);line-height:1.4;min-height:20px}
+.err{color:#e5484d}
+i.r{position:absolute;border-radius:50%;background:currentColor;opacity:.18;pointer-events:none;animation:r .6s var(--e) forwards}
+@keyframes r{from{transform:scale(0)}to{transform:scale(1);opacity:0}}
+header{background:var(--g);color:#fff;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;min-height:60px}
+header b{display:block;font-size:19px}header small{opacity:.85}
+.grow{flex:1;min-width:0}
+.tabs{display:flex;background:var(--g);color:#fff;position:relative}
+.tabs button{flex:1;padding:12px;font-weight:600}
+.tabs span{position:absolute;bottom:0;left:0;width:50%;height:3px;background:#fff;transition:transform .4s var(--e)}
+#search{margin:8px 12px;width:auto}
+.panes{flex:1;overflow:hidden}
+.track{display:flex;width:200%;height:100%;transition:transform .45s var(--e)}
+.list{width:50%;overflow-y:auto}
+.row{display:flex;gap:12px;align-items:center;width:100%;padding:11px 14px;text-align:left}
+.row small,.row p{color:var(--m);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.av{width:46px;height:46px;border-radius:50%;background:#7aa89d;color:#fff;display:grid;place-items:center;font-weight:700;font-size:20px;flex:none}
+.badge{background:var(--a);color:#fff;border-radius:12px;padding:2px 8px;font-size:12px;animation:pop .4s var(--s)}
+.empty{padding:40px;text-align:center;color:var(--m)}
+#msgs{flex:1;overflow-y:auto;background:var(--w);padding:12px;display:flex;flex-direction:column;gap:4px}
+.msg{max-width:78%;align-self:flex-start;background:var(--you);border-radius:14px 14px 14px 4px;padding:7px 10px;box-shadow:0 1px 1px #0002;white-space:pre-wrap;overflow-wrap:anywhere;animation:pop .4s var(--s);transform-origin:bottom left}
+.msg.me{align-self:flex-end;background:var(--me);border-radius:14px 14px 4px 14px;transform-origin:bottom right}
+.msg img{display:block;max-width:100%;max-height:300px;border-radius:10px;cursor:pointer}
+.msg small{float:right;font-size:11px;color:var(--m);margin:6px 0 0 10px}
+.seen b{color:#279cf0}
+@keyframes pop{from{opacity:0;transform:translateY(12px) scale(.7)}}
+.bar{display:flex;gap:8px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--w);align-items:center}
+.bar input{background:var(--you);border-radius:26px}
+.round{width:46px;height:46px;border-radius:50%;flex:none;font-size:22px}
+#viewer{position:fixed;inset:0;background:#000e;z-index:9;display:grid;place-items:center;opacity:0;visibility:hidden;transition:.35s var(--e)}
+#viewer img{max-width:100%;max-height:100%;transition:transform .4s var(--e)}
+#viewer.on{opacity:1;visibility:visible}
+@media(min-width:800px){#s-h.on,#s-h.back{right:auto;width:360px;transform:none;visibility:visible;border-right:1px solid #8884}#s-c{left:360px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<div id="app">
+<section id="s-w" class="on"><div class="form">
+<h1>ChitChat</h1><p class="note">Real-time chat with your friends.</p>
+<input id="lid" placeholder="Email or username" autocomplete="username">
+<input id="lpw" type="password" placeholder="Password" autocomplete="current-password">
+<button class="btn" id="login">Log in</button>
+<button class="btn alt" id="google">Create new account with Google</button>
+<p class="err" id="e-w"></p></div></section>
+
+<section id="s-u"><div class="form">
+<h1>Choose username</h1><p class="note" id="mail"></p>
+<input id="un" placeholder="username" autocapitalize="none" maxlength="20">
+<p class="note" id="avail">3 to 20 characters: a-z, 0-9, dot, underscore</p>
+<button class="btn" id="next" disabled>Next</button>
+<button class="btn alt out">Use another email</button></div></section>
+
+<section id="s-p"><div class="form">
+<h1>Set password</h1>
+<input id="p1" type="password" placeholder="Password (6 or more)" autocomplete="new-password">
+<input id="p2" type="password" placeholder="Type it again" autocomplete="new-password">
+<button class="btn" id="create">Create account</button>
+<p class="err" id="e-p"></p></div></section>
+
+<section id="s-h">
+<header><div class="grow"><b>ChitChat</b><small id="myname"></small></div><button class="out">Log out</button></header>
+<div class="tabs"><button data-t="0">Chats</button><button data-t="1">People</button><span></span></div>
+<input id="search" placeholder="Search username">
+<div class="panes"><div class="track"><div class="list" id="chats"></div><div class="list" id="people"></div></div></div></section>
+
+<section id="s-c">
+<header><button id="back" class="round" aria-label="Back">‹</button><div class="av" id="cav"></div><div class="grow"><b id="cname"></b><small id="cstat"></small></div></header>
+<div id="msgs"></div>
+<div class="bar"><button class="round" id="clip" aria-label="Send photo">📷</button><input type="file" id="file" accept="image/*" hidden><input id="text" placeholder="Message" maxlength="2000"><button class="round btn" id="send" aria-label="Send">➤</button></div></section>
+</div>
+<div id="viewer"><img alt="Photo"></div>
+
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import * as A from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import * as D from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+const app=initializeApp({apiKey:"AIzaSyDvXrdZGHs45wZnHT5vr8iaHmsO9npjqhQ",authDomain:"real-time-chat-65abd.firebaseapp.com",projectId:"real-time-chat-65abd",appId:"1:368003010865:web:737df4a2d10ddf424ee010",databaseURL:"https://real-time-chat-65abd-default-rtdb.asia-southeast1.firebasedatabase.app"});
+const auth=A.getAuth(app),db=D.getDatabase(app);
+const $=s=>document.querySelector(s),R=p=>D.ref(db,p),get=async p=>(await D.get(R(p))).val();
+let me,myName,users={},inbox={},peer,cid,offs=[],live=[],busy=false,theirs={};
+
+function show(id){
+  document.querySelectorAll('section').forEach(s=>{
+    const on=s.id===id, under=id==='s-c'&&s.id==='s-h';
+    s.classList.toggle('on',on);s.classList.toggle('back',under);
+  });
+}
+const nice=e=>({'auth/invalid-credential':'Wrong email/username or password.','auth/popup-blocked':'Allow popups, or open the link in Chrome.','auth/operation-not-supported-in-this-environment':'Google sign-in needs the web link, not the downloaded file.','auth/unauthorized-domain':'Add this website in Firebase authorized domains.','auth/weak-password':'Password needs 6 or more characters.'}[e.code]||e.message);
+
+$('#google').onclick=async()=>{
+  const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
+  try{await A.signInWithPopup(auth,p)}catch(e){$('#e-w').textContent=nice(e)}
+};
+$('#login').onclick=async()=>{
+  $('#e-w').textContent='';
+  try{
+    let id=$('#lid').value.trim().toLowerCase();
+    if(!id.includes('@')){const u=/^[a-z0-9._]{3,20}$/.test(id)&&await get('usernames/'+id.replaceAll('.',','));if(!u)throw{code:'auth/invalid-credential'};id=u.email}
+    await A.signInWithEmailAndPassword(auth,id,$('#lpw').value);
+  }catch(e){$('#e-w').textContent=nice(e)}
+};
+document.querySelectorAll('.out').forEach(b=>b.onclick=async()=>{
+  if(me&&myName)await D.update(R('users/'+me),{online:false,last:Date.now()});
+  await A.signOut(auth);location.reload();
+});
+
+// username ("." is not allowed in database keys, so it is stored as ",")
+let timer;
+$('#un').oninput=e=>{
+  const n=e.target.value=e.target.value.toLowerCase();
+  clearTimeout(timer);$('#next').disabled=true;
+  if(!/^[a-z0-9._]{3,20}$/.test(n))return $('#avail').textContent='3 to 20 characters: a-z, 0-9, dot, underscore';
+  $('#avail').textContent='Checking…';
+  timer=setTimeout(async()=>{
+    try{const taken=await get('usernames/'+n.replaceAll('.',','));
+      if(n!==$('#un').value)return;
+      $('#avail').textContent=taken?'❌ Already taken':'✅ Available';$('#next').disabled=!!taken;
+    }catch(x){$('#avail').textContent=x.message}
+  },400);
+};
+$('#next').onclick=()=>show('s-p');
+$('#create').onclick=async()=>{
+  const pw=$('#p1').value,n=$('#un').value,u=auth.currentUser,err=$('#e-p');
+  if(pw.length<6||pw!==$('#p2').value)return err.textContent='Passwords must match and have 6 or more characters.';
+  $('#create').disabled=true;
+  try{
+    if(u.providerData.some(p=>p.providerId==='password'))await A.updatePassword(u,pw);
+    else await A.linkWithCredential(u,A.EmailAuthProvider.credential(u.email,pw));
+    await u.getIdToken(true);
+    await D.update(R(),{['usernames/'+n.replaceAll('.',',')]:{uid:u.uid,email:u.email},['users/'+u.uid]:{u:n,online:true}});
+    start(u.uid,n);
+  }catch(e){err.textContent=e.code==='PERMISSION_DENIED'?'Username was just taken, or database rules are not published.':nice(e)}
+  $('#create').disabled=false;
+};
+
+A.onAuthStateChanged(auth,async u=>{
+  if(!u)return show('s-w');
+  try{
+    const p=await get('users/'+u.uid);
+    if(p)start(u.uid,p.u);else{$('#mail').textContent=u.email;show('s-u')}
+  }catch(e){$('#e-w').textContent=e.message}
+});
+
+function start(uid,name){
+  me=uid;myName=name;$('#myname').textContent='@'+name;show('s-h');
+  D.onValue(R('.info/connected'),s=>{
+    if(!s.val())return;
+    const r=R('users/'+me);
+    D.onDisconnect(r).update({online:false,last:D.serverTimestamp()});
+    D.update(r,{online:true});
+  });
+  D.onValue(R('users'),s=>{users=s.val()||{};lists();status()});
+  D.onValue(R('inbox/'+me),s=>{inbox=s.val()||{};lists();if(peer&&!document.hidden&&inbox[peer]?.unread)D.update(R('inbox/'+me+'/'+peer),{unread:0})});
+}
+function row(id){
+  const b=document.createElement('button'),c=inbox[id];b.className='row';
+  b.innerHTML='<div class="av"></div><div class="grow"><b></b><p></p></div>';
+  b.querySelector('.av').textContent=users[id].u[0].toUpperCase();
+  b.querySelector('b').textContent=users[id].u;
+  b.querySelector('p').textContent=c?c.text:(users[id].online?'online':'Tap to chat');
+  if(c?.unread){const n=document.createElement('span');n.className='badge';n.textContent=c.unread;b.append(n)}
+  b.onclick=()=>open(id);return b;
+}
+function lists(){
+  const q=$('#search').value.toLowerCase(),ok=id=>id!==me&&users[id]?.u?.includes(q);
+  const fill=(el,ids,msg)=>{el.replaceChildren(...ids.map(row));if(!ids.length)el.innerHTML='<p class="empty">'+msg+'</p>'};
+  fill($('#chats'),Object.keys(inbox).filter(ok).sort((a,b)=>inbox[b].t-inbox[a].t),'No chats yet. Open People to start one.');
+  fill($('#people'),Object.keys(users).filter(ok),'No users found.');
+}
+$('#search').oninput=lists;
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{
+  const i=+b.dataset.t;
+  $('.tabs span').style.transform=`translateX(${i*100}%)`;$('.track').style.transform=`translateX(${-i*50}%)`;
+});
+
+function status(){
+  if(!peer)return;
+  const u=users[peer];
+  $('#cstat').textContent=theirs[peer]?'typing…':u.online?'online':u.last?'last seen '+new Date(u.last).toLocaleString([],{dateStyle:'short',timeStyle:'short'}):'';
+}
+function open(id){
+  close();peer=id;cid=[me,id].sort().join('_');
+  $('#cname').textContent=users[id].u;$('#cav').textContent=users[id].u[0].toUpperCase();
+  $('#msgs').replaceChildren();show('s-c');
+  if(history.state!=='chat')history.pushState('chat','');
+  const q=D.query(R('chats/'+cid),D.limitToLast(50));
+  offs=[D.onChildAdded(q,draw),D.onChildChanged(q,draw),
+    D.onValue(R('typing/'+cid),s=>{theirs=s.val()||{};status()})];
+  if(inbox[id]?.unread)D.update(R('inbox/'+me+'/'+id),{unread:0});
+}
+function close(){offs.forEach(f=>f());offs=[];if(peer)typing(false);peer=null;live=[]}
+function draw(s){
+  const m=s.val(),mine=m.from===me;
+  let el=document.getElementById('m'+s.key);
+  if(!el){
+    el=document.createElement('div');el.id='m'+s.key;el.className='msg'+(mine?' me':'');
+    if(m.img){const i=new Image();i.src=m.img;i.alt='Photo';i.onload=bottom;i.onclick=()=>zoom(i);el.append(i)}
+    else el.append(m.text);
+    el.append(document.createElement('small'));$('#msgs').append(el);bottom();
+  }
+  el.classList.toggle('seen',!!m.seen);
+  el.lastChild.innerHTML=new Date(m.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+(mine?` <b>${m.seen?'✓✓':'✓'}</b>`:'');
+  if(!mine&&!m.seen){live.push(s.key);read()}
+}
+function read(){
+  if(document.hidden||!peer)return;
+  live.splice(0).forEach(k=>D.set(R(`chats/${cid}/${k}/seen`),true));
+  D.update(R('inbox/'+me+'/'+peer),{unread:0});
+}
+document.addEventListener('visibilitychange',()=>{if(live.length)read()});
+const bottom=()=>$('#msgs').scrollTo({top:1e9,behavior:'smooth'});
+async function send(body){
+  const to=peer,t=Date.now(),text=body.text?body.text.slice(0,60):'📷 Photo';
+  try{
+    await D.set(D.push(R('chats/'+cid)),{from:me,t,...body});
+    await D.update(R(),{[`inbox/${me}/${to}/text`]:text,[`inbox/${me}/${to}/t`]:t,[`inbox/${to}/${me}/text`]:text,[`inbox/${to}/${me}/t`]:t,[`inbox/${to}/${me}/unread`]:D.increment(1)});
+  }catch(e){alert('Not sent: '+e.message)}
+}
+let tt;
+const typing=v=>D.set(R(`typing/${cid}/${me}`),v||null);
+$('#text').oninput=()=>{typing(true);clearTimeout(tt);tt=setTimeout(()=>peer&&typing(false),1500)};
+function submit(){const v=$('#text').value.trim();if(!v)return;$('#text').value='';typing(false);send({text:v});$('#text').focus()}
+$('#send').onclick=submit;
+$('#text').onkeydown=e=>{if(e.key==='Enter')submit()};
+
+// photos: shrink, then save inside the database (no Storage needed)
+$('#clip').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{
+  const f=e.target.files[0];if(!f)return;e.target.value='';
+  const i=new Image();
+  i.onload=()=>{
+    let size=1000,data;
+    do{
+      const k=Math.min(1,size/Math.max(i.width,i.height)),c=document.createElement('canvas');
+      c.width=i.width*k;c.height=i.height*k;c.getContext('2d').drawImage(i,0,0,c.width,c.height);
+      data=c.toDataURL('image/jpeg',.7);size*=.8;
+    }while(data.length>300000);
+    URL.revokeObjectURL(i.src);send({img:data});
+  };
+  i.onerror=()=>alert('This photo format cannot be opened.');
+  i.src=URL.createObjectURL(f);
+};
+function zoom(img){
+  const v=$('#viewer'),big=v.firstChild,a=img.getBoundingClientRect();
+  big.src=img.src;v.classList.add('on');
+  big.decode().then(()=>{
+    const b=big.getBoundingClientRect();
+    big.animate([{transform:`translate(${a.x+a.width/2-b.x-b.width/2}px,${a.y+a.height/2-b.y-b.height/2}px) scale(${a.width/b.width})`},{transform:'none'}],{duration:400,easing:'cubic-bezier(.32,.72,0,1)'});
+  });
+}
+$('#viewer').onclick=()=>$('#viewer').classList.remove('on');
+$('#back').onclick=()=>history.back();
+onpopstate=()=>{if(peer){close();show('s-h');$('#viewer').classList.remove('on')}};
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const r=b.getBoundingClientRect(),d=Math.max(r.width,r.height)*2,c=document.createElement('i');
+  c.className='r';c.style.cssText=`width:${d}px;height:${d}px;left:${e.clientX-r.left-d/2}px;top:${e.clientY-r.top-d/2}px`;
+  b.append(c);setTimeout(()=>c.remove(),600);
+});
+if(!location.protocol.startsWith('http'))$('#e-w').textContent='Google sign-in will not work from a downloaded file. Open the web link instead.';
+</script></body></html>
